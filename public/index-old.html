@@ -1,0 +1,305 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>GitHub Audit Logs Viewer</title>
+    <link rel="stylesheet" href="/css/styles.css">
+</head>
+<body>
+    <div class="container">
+        <!-- Header -->
+        <header class="header">
+            <h1>GitHub Enterprise Audit Logs</h1>
+            <div class="header-actions">
+                <span id="sync-status" class="status-badge">Ready</span>
+                <button id="refresh-btn" class="btn btn-secondary">
+                    <span class="icon">🔄</span> Refresh
+                </button>
+            </div>
+        </header>
+
+        <!-- Navigation Tabs -->
+        <nav class="tabs">
+            <button class="tab-btn active" data-tab="dashboard">Dashboard</button>
+            <button class="tab-btn" data-tab="logs">Audit Logs</button>
+            <button class="tab-btn" data-tab="sync">Sync</button>
+            <button class="tab-btn" data-tab="export">Export</button>
+            <button class="tab-btn" data-tab="settings">Settings</button>
+        </nav>
+
+        <!-- Dashboard Tab -->
+        <div id="dashboard-tab" class="tab-content active">
+            <div class="stats-grid">
+                <div class="stat-card">
+                    <h3>Total Logs</h3>
+                    <p id="stat-total-logs" class="stat-value">-</p>
+                </div>
+                <div class="stat-card">
+                    <h3>Unique Actions</h3>
+                    <p id="stat-unique-actions" class="stat-value">-</p>
+                </div>
+                <div class="stat-card">
+                    <h3>Unique Actors</h3>
+                    <p id="stat-unique-actors" class="stat-value">-</p>
+                </div>
+                <div class="stat-card">
+                    <h3>Organizations</h3>
+                    <p id="stat-unique-orgs" class="stat-value">-</p>
+                </div>
+            </div>
+
+            <div class="card">
+                <h2>Sync Status</h2>
+                <div id="sync-status-info">
+                    <p><strong>Last Sync:</strong> <span id="last-sync-time">Never</span></p>
+                    <p><strong>Sync Active:</strong> <span id="sync-active">No</span></p>
+                    <p><strong>Rate Limit Remaining:</strong> <span id="rate-limit">-</span></p>
+                </div>
+                <button id="manual-sync-btn" class="btn btn-primary">
+                    <span class="icon">⚡</span> Run Manual Sync
+                </button>
+            </div>
+
+            <div class="card">
+                <h2>Recent Sync History</h2>
+                <div id="sync-history-list" class="history-list">
+                    <p class="loading">Loading...</p>
+                </div>
+            </div>
+        </div>
+
+        <!-- Audit Logs Tab -->
+        <div id="logs-tab" class="tab-content">
+            <div class="card">
+                <h2>Audit Logs</h2>
+                
+                <!-- Filters -->
+                <div class="filters">
+                    <input type="text" id="search-input" placeholder="Search logs..." class="input">
+                    <select id="action-filter" class="select">
+                        <option value="">All Actions</option>
+                    </select>
+                    <select id="actor-filter" class="select">
+                        <option value="">All Actors</option>
+                    </select>
+                    <select id="org-filter" class="select">
+                        <option value="">All Organizations</option>
+                    </select>
+                    <input type="date" id="start-date" class="input">
+                    <input type="date" id="end-date" class="input">
+                    <button id="apply-filters-btn" class="btn btn-primary">Apply Filters</button>
+                    <button id="clear-filters-btn" class="btn btn-secondary">Clear</button>
+                </div>
+
+                <!-- Logs Table -->
+                <div class="table-container">
+                    <table id="logs-table" class="logs-table">
+                        <thead>
+                            <tr>
+                                <th>Timestamp</th>
+                                <th>Action</th>
+                                <th>Actor</th>
+                                <th>Organization</th>
+                                <th>Repository</th>
+                                <th>Details</th>
+                            </tr>
+                        </thead>
+                        <tbody id="logs-tbody">
+                            <tr>
+                                <td colspan="6" class="loading">Loading logs...</td>
+                            </tr>
+                        </tbody>
+                    </table>
+                </div>
+
+                <!-- Pagination -->
+                <div class="pagination">
+                    <button id="prev-page-btn" class="btn btn-secondary" disabled>Previous</button>
+                    <span id="page-info">Page 1 of 1</span>
+                    <button id="next-page-btn" class="btn btn-secondary" disabled>Next</button>
+                </div>
+            </div>
+        </div>
+
+        <!-- Sync Tab -->
+        <div id="sync-tab" class="tab-content">
+            <div class="card">
+                <h2>Synchronization</h2>
+                <p>Configure and manage audit log synchronization from GitHub Enterprise.</p>
+                
+                <div class="form-group">
+                    <label>Sync Interval</label>
+                    <p id="cron-expression">Every 6 hours (0 */6 * * *)</p>
+                </div>
+
+                <div class="button-group">
+                    <button id="start-scheduler-btn" class="btn btn-success">Start Scheduler</button>
+                    <button id="stop-scheduler-btn" class="btn btn-danger">Stop Scheduler</button>
+                    <button id="trigger-sync-btn" class="btn btn-primary">Trigger Manual Sync</button>
+                </div>
+            </div>
+
+            <div class="card">
+                <h2>Sync History</h2>
+                <div id="full-sync-history" class="history-list">
+                    <p class="loading">Loading...</p>
+                </div>
+            </div>
+        </div>
+
+        <!-- Export Tab -->
+        <div id="export-tab" class="tab-content">
+            <div class="card">
+                <h2>Export Audit Logs</h2>
+                <p>Export audit logs to CSV format for external analysis.</p>
+
+                <div class="form-group">
+                    <label>Date Range (Optional)</label>
+                    <div class="date-range">
+                        <input type="date" id="export-start-date" class="input">
+                        <span>to</span>
+                        <input type="date" id="export-end-date" class="input">
+                    </div>
+                </div>
+
+                <div class="form-group">
+                    <label>Action Filter (Optional)</label>
+                    <select id="export-action-filter" class="select">
+                        <option value="">All Actions</option>
+                    </select>
+                </div>
+
+                <div class="form-group">
+                    <label>Organization Filter (Optional)</label>
+                    <select id="export-org-filter" class="select">
+                        <option value="">All Organizations</option>
+                    </select>
+                </div>
+
+                <button id="export-csv-btn" class="btn btn-primary">
+                    <span class="icon">📥</span> Export to CSV
+                </button>
+            </div>
+
+            <div class="card">
+                <h2>Export History</h2>
+                <div id="export-history-list" class="history-list">
+                    <p class="loading">Loading...</p>
+                </div>
+            </div>
+
+            <div class="card">
+                <h2>Exported Files</h2>
+                <div id="exported-files-list" class="history-list">
+                    <p class="loading">Loading...</p>
+                </div>
+            </div>
+        </div>
+
+        <!-- Settings Tab -->
+        <div id="settings-tab" class="tab-content">
+            <div class="card">
+                <h2>Application Settings</h2>
+                <p>Configure GitHub Enterprise connection and application settings.</p>
+                
+                <form id="settings-form">
+                    <div class="form-group">
+                        <label for="enterprise-name">GitHub Enterprise Name *</label>
+                        <input 
+                            type="text" 
+                            id="enterprise-name" 
+                            name="enterpriseName"
+                            class="input" 
+                            placeholder="your-enterprise-slug"
+                            required>
+                        <small>The slug name of your GitHub Enterprise organization</small>
+                    </div>
+
+                    <div class="form-group">
+                        <label for="github-pat">GitHub Personal Access Token *</label>
+                        <input 
+                            type="password" 
+                            id="github-pat" 
+                            name="githubPat"
+                            class="input" 
+                            placeholder="ghp_xxxxxxxxxxxx">
+                        <small>Classic PAT with 'read:audit_log' scope. Leave empty to keep existing token.</small>
+                    </div>
+
+                    <div class="form-group">
+                        <label>
+                            <input 
+                                type="checkbox" 
+                                id="sync-enabled" 
+                                name="syncEnabled"
+                                checked>
+                            Enable Automatic Sync
+                        </label>
+                        <small>Automatically sync audit logs on schedule</small>
+                    </div>
+
+                    <div class="form-group">
+                        <label for="sync-interval">Sync Interval (Cron Expression)</label>
+                        <input 
+                            type="text" 
+                            id="sync-interval" 
+                            name="syncInterval"
+                            class="input" 
+                            placeholder="0 */6 * * *"
+                            value="0 */6 * * *">
+                        <small>Examples: "0 * * * *" (hourly), "0 */6 * * *" (every 6 hours), "0 0 * * *" (daily)</small>
+                    </div>
+
+                    <div class="button-group">
+                        <button type="submit" class="btn btn-primary">
+                            <span class="icon">💾</span> Save Settings
+                        </button>
+                        <button type="button" id="test-connection-btn" class="btn btn-secondary">
+                            <span class="icon">🔌</span> Test Connection
+                        </button>
+                    </div>
+                </form>
+            </div>
+
+            <div class="card">
+                <h2>Current Configuration</h2>
+                <div id="current-settings">
+                    <p><strong>Enterprise Name:</strong> <span id="current-enterprise">Not set</span></p>
+                    <p><strong>GitHub PAT:</strong> <span id="current-pat-status">Not configured</span></p>
+                    <p><strong>Sync Enabled:</strong> <span id="current-sync-enabled">No</span></p>
+                    <p><strong>Sync Interval:</strong> <span id="current-sync-interval">-</span></p>
+                    <p><strong>Azure Key Vault:</strong> <span id="current-keyvault-status">Not configured</span></p>
+                </div>
+            </div>
+
+            <div class="card">
+                <h2>Important Notes</h2>
+                <ul style="line-height: 1.8;">
+                    <li>⚠️ Settings are stored in the <code>.env</code> file</li>
+                    <li>🔄 Some changes require application restart to take full effect</li>
+                    <li>🔐 For production, use Azure Key Vault instead of storing PAT in .env</li>
+                    <li>📋 GitHub PAT requires <code>read:audit_log</code> scope</li>
+                    <li>⏱️ Cron expressions use format: minute hour day month weekday</li>
+                </ul>
+            </div>
+        </div>
+
+        <!-- Modal for Log Details -->
+        <div id="log-detail-modal" class="modal">
+            <div class="modal-content">
+                <span class="modal-close">&times;</span>
+                <h2>Audit Log Details</h2>
+                <div id="log-detail-content">
+                    <pre id="log-detail-json"></pre>
+                </div>
+            </div>
+        </div>
+
+        <!-- Notification Toast -->
+        <div id="notification" class="notification"></div>
+    </div>
+
+    <script src="/js/app.js"></script>
+</body>
+</html>

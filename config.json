@@ -1,0 +1,49 @@
+{
+  "app": {
+    "name": "GitHub Audit Logs Viewer",
+    "version": "1.0.0"
+  },
+  "github": {
+    "baseUrl": "https://api.github.com",
+    "apiVersion": "2022-11-28",
+    "rateLimit": {
+      "maxRequests": 1750,
+      "perHours": 1
+    }
+  },
+  "sync": {
+    "defaultPageSize": 100,
+    "maxPageSize": 100,
+    "includeEventTypes": "all",
+    "retryAttempts": 3,
+    "retryDelayMs": 5000
+  },
+  "export": {
+    "csv": {
+      "defaultColumns": [
+        "@timestamp",
+        "action",
+        "actor",
+        "org",
+        "repo",
+        "user",
+        "created_at",
+        "_document_id"
+      ],
+      "dateFormat": "YYYY-MM-DD HH:mm:ss"
+    },
+    "destinations": {
+      "azureBlobStorage": {
+        "enabled": false,
+        "containerName": "audit-logs"
+      },
+      "azureEventHubs": {
+        "enabled": false
+      }
+    }
+  },
+  "ui": {
+    "defaultPageSize": 50,
+    "maxPageSize": 500
+  }
+}
